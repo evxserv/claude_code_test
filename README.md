@@ -9,6 +9,7 @@
 - ✓ Настройка позиции (центр, углы, верх/низ)
 - ✓ Масштабирование накладываемого изображения
 - ✓ Простой интерфейс командной строки
+- ✓ **REST API сервис для интеграции**
 
 ## Установка
 
@@ -109,11 +110,136 @@ overlay.overlay_on_specific_pages(
 )
 ```
 
+## Использование как веб-сервис (REST API)
+
+### Запуск сервиса
+
+```bash
+# Установить зависимости
+pip install -r requirements.txt
+
+# Запустить сервер
+python app.py
+```
+
+Сервер запустится на `http://localhost:5000`
+
+### API Endpoints
+
+#### GET /health
+Проверка работоспособности сервиса
+
+```bash
+curl http://localhost:5000/health
+```
+
+#### POST /overlay
+Наложение PDF файлов
+
+**Параметры (multipart/form-data):**
+- `base_pdf` (file, обязательно) - Основной PDF файл
+- `overlay_pdf` (file, обязательно) - Накладываемый PDF файл
+- `position` (string, опционально) - Позиция наложения: `center`, `top-left`, `top-right`, `bottom-left`, `bottom-right`, `top-center`, `bottom-center`. По умолчанию: `center`
+- `scale` (float, опционально) - Масштаб от 0 до 10. По умолчанию: `1.0`
+- `pages` (string, опционально) - Номера страниц через запятую, например: `"1,3,5"`. Если не указано - наложение на все страницы
+
+**Примеры использования:**
+
+```bash
+# Базовое использование - наложение на все страницы по центру
+curl -X POST http://localhost:5000/overlay \
+  -F "base_pdf=@document.pdf" \
+  -F "overlay_pdf=@watermark.pdf" \
+  -o result.pdf
+
+# С указанием позиции и масштаба
+curl -X POST http://localhost:5000/overlay \
+  -F "base_pdf=@document.pdf" \
+  -F "overlay_pdf=@logo.pdf" \
+  -F "position=bottom-right" \
+  -F "scale=0.3" \
+  -o branded.pdf
+
+# Наложение только на определенные страницы
+curl -X POST http://localhost:5000/overlay \
+  -F "base_pdf=@document.pdf" \
+  -F "overlay_pdf=@stamp.pdf" \
+  -F "pages=1,5,10" \
+  -F "position=top-right" \
+  -F "scale=0.4" \
+  -o stamped.pdf
+```
+
+**Пример с Python (requests):**
+
+```python
+import requests
+
+# Подготовка файлов и параметров
+files = {
+    'base_pdf': open('document.pdf', 'rb'),
+    'overlay_pdf': open('watermark.pdf', 'rb')
+}
+
+data = {
+    'position': 'center',
+    'scale': 0.5,
+    'pages': '1,3,5'  # опционально
+}
+
+# Отправка запроса
+response = requests.post('http://localhost:5000/overlay', files=files, data=data)
+
+# Сохранение результата
+if response.status_code == 200:
+    with open('result.pdf', 'wb') as f:
+        f.write(response.content)
+    print("PDF успешно создан!")
+else:
+    print(f"Ошибка: {response.json()}")
+```
+
+**Пример с JavaScript (fetch):**
+
+```javascript
+const formData = new FormData();
+formData.append('base_pdf', basePdfFile);
+formData.append('overlay_pdf', overlayPdfFile);
+formData.append('position', 'center');
+formData.append('scale', '0.5');
+// formData.append('pages', '1,3,5'); // опционально
+
+fetch('http://localhost:5000/overlay', {
+  method: 'POST',
+  body: formData
+})
+  .then(response => response.blob())
+  .then(blob => {
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'result.pdf';
+    a.click();
+  });
+```
+
+### Переменные окружения
+
+- `PORT` - Порт для запуска сервиса (по умолчанию: 5000)
+- `DEBUG` - Режим отладки (по умолчанию: False)
+
+```bash
+# Запуск на порту 8080 в режиме отладки
+PORT=8080 DEBUG=true python app.py
+```
+
 ## Требования
 
 - Python 3.7+
 - pypdf >= 4.0.0
 - Pillow >= 10.0.0
+- Flask >= 3.0.0 (для веб-сервиса)
+- Flask-CORS >= 4.0.0 (для веб-сервиса)
 
 ## Лицензия
 
