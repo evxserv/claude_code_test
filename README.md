@@ -233,6 +233,55 @@ fetch('http://localhost:5000/overlay', {
 PORT=8080 DEBUG=true python app.py
 ```
 
+### Деплой на Heroku
+
+Проект готов к деплою на Heroku. Все необходимые файлы уже настроены:
+- `Procfile` - конфигурация для запуска веб-сервера
+- `runtime.txt` - версия Python
+- `requirements.txt` - зависимости проекта
+
+**Шаги для деплоя:**
+
+1. Установите Heroku CLI и войдите в аккаунт:
+```bash
+heroku login
+```
+
+2. Создайте новое приложение на Heroku:
+```bash
+heroku create your-pdf-overlay-service
+```
+
+3. Задеплойте приложение:
+```bash
+git push heroku main
+```
+
+Или если вы работаете с веткой:
+```bash
+git push heroku your-branch:main
+```
+
+4. Проверьте статус и откройте приложение:
+```bash
+heroku logs --tail
+heroku open
+```
+
+**Использование задеплоенного API:**
+
+```bash
+# Замените your-app-name на имя вашего приложения
+curl -X POST https://your-app-name.herokuapp.com/overlay \
+  -F "base_pdf=@document.pdf" \
+  -F "overlay_pdf=@watermark.pdf" \
+  -F "position=center" \
+  -F "scale=0.5" \
+  -o result.pdf
+```
+
+**Примечание:** Heroku автоматически установит переменную окружения `PORT`, поэтому дополнительная настройка не требуется.
+
 ## Требования
 
 - Python 3.7+
@@ -240,6 +289,7 @@ PORT=8080 DEBUG=true python app.py
 - Pillow >= 10.0.0
 - Flask >= 3.0.0 (для веб-сервиса)
 - Flask-CORS >= 4.0.0 (для веб-сервиса)
+- gunicorn >= 21.2.0 (для продакшен деплоя)
 
 ## Лицензия
 
